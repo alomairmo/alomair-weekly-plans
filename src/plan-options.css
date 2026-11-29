@@ -4,3 +4,6 @@
 .teacher-visibility-toggle > span { display: grid; gap: .05rem; }
 .teacher-visibility-toggle strong { color: var(--navy); font-size: .8rem; }
 .teacher-visibility-toggle small { color: var(--muted); font-size: .67rem; }
+.source-week-picker { display: grid; gap: .3rem; min-width: 180px; }
+.source-week-picker > span { color: var(--navy); font-size: .78rem; font-weight: 700; }
+.source-week-picker select { width: 100%; }

@@ -10,6 +10,9 @@ export type SchoolInfo = {
   id: string
   code: string
   name: string
+  educationAdministration: string | null
+  principalName: string | null
+  vicePrincipalName: string | null
 }
 
 export type SchoolTeacher = {
@@ -87,12 +90,22 @@ export type CurriculumLesson = {
   homework: string
 }
 
+export type WeeklyPlanLesson = {
+  id: string
+  title: string
+  objectives: string[]
+  homework: string
+}
+
 export type WeeklyPlanEntry = {
   id: string
   classId: string
   subjectId: string
   week: number
+  scheduleLessonId: string | null
   lessonId: string | null
+  lessonIds: string[]
+  lessons: WeeklyPlanLesson[]
   customTitle: string | null
   objectives: string[] | null
   homework: string | null
@@ -134,6 +147,9 @@ export type SetupLessonInput = {
 
 export type SchoolSetupPayload = {
   schoolName?: string
+  educationAdministration?: string
+  principalName?: string
+  vicePrincipalName?: string
   classes: SetupClassInput[]
   teachers: SetupTeacherInput[]
   lessons: SetupLessonInput[]

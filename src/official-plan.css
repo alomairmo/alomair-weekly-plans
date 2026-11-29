@@ -1,0 +1,25 @@
+.plan-sheet-header.official-header { grid-template-columns: minmax(0, 1fr) auto 132px; align-items: center; }
+.official-ministry-copy { display: grid; gap: .12rem; text-align: right; }
+.official-ministry-copy > strong { color: var(--navy); font-family: var(--display); font-size: 1.45rem; font-weight: 800; }
+.official-ministry-copy > span { color: var(--navy); font-size: .86rem; font-weight: 700; }
+.official-ministry-copy > h2 { margin-top: .12rem; font-size: 1.35rem; }
+.official-ministry-logo { display: block; width: 124px; height: 95px; object-fit: contain; justify-self: end; }
+.plan-sheet-footer.official-footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .75rem; color: var(--navy); font-size: .72rem; }
+.official-footer > span:first-child { text-align: right; }
+.official-footer > span:last-child { color: var(--navy); font-weight: 400; text-align: left; }
+.official-footer > a { color: var(--teal); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 2px; }
+.slot-lesson + .slot-lesson { border-top: 1px dashed var(--line); margin-top: .2rem; padding-top: .2rem; }
+.slot-lesson-count { color: var(--teal); font-size: .58rem; font-weight: 700; }
+.official-school-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.official-school-fields label { display: grid; gap: .35rem; font-size: .82rem; font-weight: 700; color: var(--navy); }
+.official-school-fields input { width: 100%; border: 1px solid #d8d3c5; border-radius: .5rem; background: #fff; padding: .65rem .75rem; font-size: .85rem; }
+.official-school-fields input:focus { border-color: var(--teal); outline: 2px solid rgba(21, 91, 88, .18); }
+@media (max-width: 640px) { .official-school-fields { grid-template-columns: 1fr; } }
+@media print {
+  .plan-sheet-header.official-header { grid-template-columns: minmax(0, 1fr) auto 32mm; }
+  .official-ministry-logo { width: 30mm; height: 23mm; }
+  .official-ministry-copy > strong { font-size: 15pt; }
+  .official-ministry-copy > span { font-size: 9pt; }
+  .official-ministry-copy > h2 { font-size: 13pt; }
+  .plan-sheet-footer.official-footer { font-size: 7pt; }
+}
