@@ -41,6 +41,9 @@ const scope = z.object({
 
 const setupSchema = z.object({
   schoolName: z.string().trim().min(2).max(160).optional(),
+  educationAdministration: z.string().trim().max(160).optional(),
+  principalName: z.string().trim().max(160).optional(),
+  vicePrincipalName: z.string().trim().max(160).optional(),
   classes: z.array(z.object({
     id: uuid,
     name: z.string().trim().min(1).max(120),
@@ -197,12 +200,13 @@ export const lessonPlansRouter = createRouter({
     })),
 
   applyPlan: publicQuery
-    .input(scope)
+    .input(scope.extend({ sourceWeek: week }))
     .mutation(({ input }) => rpc<{ inserted: number; reset: number; plan: WeeklyPlanEntry[] }>('lp_apply_plan', {
       p_token: input.token,
       p_week: input.week,
       p_class_ids: input.classIds,
       p_subject_ids: input.subjectIds,
+      p_source_week: input.sourceWeek,
     })),
 
   setPlanLesson: publicQuery
@@ -212,6 +216,7 @@ export const lessonPlansRouter = createRouter({
       subjectId: uuid,
       week,
       lessonId: uuid.nullable(),
+      scheduleLessonId: uuid,
     }))
     .mutation(({ input }) => rpc<WeeklyPlanEntry[]>('lp_set_plan_lesson', {
       p_token: input.token,
@@ -219,6 +224,7 @@ export const lessonPlansRouter = createRouter({
       p_subject_id: input.subjectId,
       p_week: input.week,
       p_lesson_id: input.lessonId,
+      p_schedule_lesson_id: input.scheduleLessonId,
     })),
 
   updatePlan: publicQuery
@@ -227,6 +233,7 @@ export const lessonPlansRouter = createRouter({
       classId: uuid,
       subjectId: uuid,
       week,
+      scheduleLessonId: uuid,
       patch: z.object({
         title: z.string().max(1000).optional(),
         objectives: z.array(z.string().max(1000)).max(3).optional(),
@@ -239,6 +246,7 @@ export const lessonPlansRouter = createRouter({
       p_subject_id: input.subjectId,
       p_week: input.week,
       p_patch: input.patch,
+      p_schedule_lesson_id: input.scheduleLessonId,
     })),
 
   bulkHomework: publicQuery

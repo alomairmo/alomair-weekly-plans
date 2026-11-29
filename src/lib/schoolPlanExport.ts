@@ -29,7 +29,7 @@ async function renderElement(element: HTMLElement) {
     height: element.scrollHeight || rect.height,
     windowWidth: document.documentElement.scrollWidth,
   })
-  return canvas
+  return { canvas, rect }
 }
 
 function createLandscapePdf(title: string) {
@@ -39,11 +39,11 @@ function createLandscapePdf(title: string) {
     format: 'a4',
     compress: true,
   })
-  pdf.setProperties({ title, subject: 'الخطط الأسبوعية الذكية - نمذجة التعلم' })
+  pdf.setProperties({ title })
   return pdf
 }
 
-function addCanvasAsPage(pdf: jsPDF, canvas: HTMLCanvasElement, isFirst: boolean) {
+function addCanvasAsPage(pdf: jsPDF, element: HTMLElement, canvas: HTMLCanvasElement, isFirst: boolean) {
   if (!isFirst) {
     pdf.addPage('a4', 'landscape')
   }
@@ -60,6 +60,19 @@ function addCanvasAsPage(pdf: jsPDF, canvas: HTMLCanvasElement, isFirst: boolean
     undefined,
     'FAST',
   )
+
+  const footerLink = element.querySelector<HTMLAnchorElement>('.plan-sheet-footer a[href="https://www.namthaja.app"]')
+  if (footerLink) {
+    const elementRect = element.getBoundingClientRect()
+    const linkRect = footerLink.getBoundingClientRect()
+    const cssWidth = element.scrollWidth || elementRect.width
+    const cssHeight = element.scrollHeight || elementRect.height
+    const left = (A4_WIDTH - width) / 2 + (linkRect.left - elementRect.left) * width / cssWidth
+    const top = (A4_HEIGHT - height) / 2 + (linkRect.top - elementRect.top) * height / cssHeight
+    pdf.link(left, top, linkRect.width * width / cssWidth, linkRect.height * height / cssHeight, {
+      url: 'https://www.namthaja.app',
+    })
+  }
 }
 
 function removeBlankPage(pdf: jsPDF) {
@@ -83,7 +96,7 @@ function downloadBlob(blob: Blob, fileName: string) {
 }
 
 export async function exportPlanImage(element: HTMLElement, filename: string): Promise<void> {
-  const canvas = await renderElement(element)
+  const { canvas } = await renderElement(element)
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob((result) => resolve(result), 'image/png'),
   )
@@ -103,8 +116,8 @@ export async function exportPlanPdf(
     const title = options.zipName ?? 'الخطط-الأسبوعية.pdf'
     const pdf = createLandscapePdf(title)
     for (const [index, item] of items.entries()) {
-      const canvas = await renderElement(item.element)
-      addCanvasAsPage(pdf, canvas, index === 0)
+      const { canvas } = await renderElement(item.element)
+      addCanvasAsPage(pdf, item.element, canvas, index === 0)
     }
     removeBlankPage(pdf)
     pdf.save(safeFileName(title.replace(/\.pdf$/i, ''), 'pdf'))
@@ -114,8 +127,8 @@ export async function exportPlanPdf(
   const zip = new JSZip()
   for (const item of items) {
     const pdf = createLandscapePdf(item.filename)
-    const canvas = await renderElement(item.element)
-    addCanvasAsPage(pdf, canvas, true)
+    const { canvas } = await renderElement(item.element)
+    addCanvasAsPage(pdf, item.element, canvas, true)
     removeBlankPage(pdf)
     zip.file(safeFileName(item.filename, 'pdf'), pdf.output('arraybuffer'))
   }
