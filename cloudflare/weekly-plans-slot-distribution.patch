@@ -1,0 +1,93 @@
+diff --git a/src/components/WeeklyPlans.tsx b/src/components/WeeklyPlans.tsx
+index 461e42c..9ceeeb7 100644
+--- a/src/components/WeeklyPlans.tsx
++++ b/src/components/WeeklyPlans.tsx
+@@ -17,6 +17,7 @@ import type {
+ import { getInitialWeek, planWeeks } from '@/data/weeklyPlan'
+ import PrintablePlan from './PrintablePlan'
+ import PlanLessonEditor from './PlanLessonEditor'
++import { planFor } from '@/lib/planTable'
+ import {
+   Dialog,
+   DialogContent,
+@@ -35,6 +36,8 @@ type ScopeMode = 'all' | 'stage' | 'custom'
+ export default function WeeklyPlans({ token, data }: WeeklyPlansProps) {
+   const utils = trpc.useUtils()
+   const [week, setWeek] = useState(getInitialWeek())
++  const [sourceWeek, setSourceWeek] = useState(week)
++  const [sourceWeekCustomized, setSourceWeekCustomized] = useState(false)
+   const [view, setView] = useState<'class' | 'teacher'>(data.role === 'teacher' ? 'teacher' : 'class')
+   const [selectedClassId, setSelectedClassId] = useState(data.classes[0]?.id ?? '')
+   const [selectedTeacherId, setSelectedTeacherId] = useState(data.teacherId ?? data.teachers[0]?.id ?? '')
+@@ -44,7 +47,7 @@ export default function WeeklyPlans({ token, data }: WeeklyPlansProps) {
+   const [subjectIds, setSubjectIds] = useState<string[]>(data.subjects.map((item) => item.id))
+   const [homework, setHomework] = useState('')
+   const [distributionOpen, setDistributionOpen] = useState(true)
+-  const [editing, setEditing] = useState<{ classId: string; subjectId: string } | null>(null)
++  const [editing, setEditing] = useState<{ classId: string; subjectId: string; scheduleLessonId: string } | null>(null)
+   const [exporting, setExporting] = useState(false)
+   const [showTeacherName, setShowTeacherName] = useState(true)
+   const [notice, setNotice] = useState('')
+@@ -172,7 +175,7 @@ export default function WeeklyPlans({ token, data }: WeeklyPlansProps) {
+ 
+   const distribute = () => {
+     setNotice('')
+-    applyPlan.mutate({ token, week, classIds, subjectIds })
++    applyPlan.mutate({ token, week, sourceWeek, classIds, subjectIds })
+   }
+ 
+   const unifyHomework = () => {
+@@ -221,7 +224,13 @@ export default function WeeklyPlans({ token, data }: WeeklyPlansProps) {
+       <section className="workspace-toolbar" aria-label="إعدادات عرض الخطة">
+         <label>
+           <span>الأسبوع</span>
+-          <select value={week} onChange={(event) => { setWeek(Number(event.target.value)); setEditing(null); setNotice('') }}>
++          <select value={week} onChange={(event) => {
++            const nextWeek = Number(event.target.value)
++            setWeek(nextWeek)
++            if (!sourceWeekCustomized) setSourceWeek(nextWeek)
++            setEditing(null)
++            setNotice('')
++          }}>
+             {planWeeks.map((item) => <option value={item.number} key={item.number}>الأسبوع {item.number} · {item.dates}</option>)}
+           </select>
+         </label>
+@@ -309,6 +318,12 @@ export default function WeeklyPlans({ token, data }: WeeklyPlansProps) {
+               </fieldset>
+             </div>
+             <div className="distribution-actions">
++              <label className="source-week-picker">
++                <span>أسبوع المنهج المصدر</span>
++                <select value={sourceWeek} onChange={(event) => { setSourceWeek(Number(event.target.value)); setSourceWeekCustomized(true) }} disabled={busy}>
++                  {planWeeks.map((item) => <option value={item.number} key={item.number}>الأسبوع {item.number}</option>)}
++                </select>
++              </label>
+               <button type="button" className="primary-button" onClick={distribute} disabled={busy || !classIds.length || !subjectIds.length}>
+                 {applyPlan.isPending ? <LoaderCircle className="spin" size={19} /> : <WandSparkles size={19} />}
+                 توزيع تلقائي للأسبوع {week} على المحدد
+@@ -361,7 +376,7 @@ export default function WeeklyPlans({ token, data }: WeeklyPlansProps) {
+             target={currentTarget}
+             interactive
+             showTeacherName={showTeacherName}
+-            onEdit={(classId, subjectId) => setEditing({ classId, subjectId })}
++            onEdit={(classId, subjectId, scheduleLessonId) => setEditing({ classId, subjectId, scheduleLessonId })}
+           />
+         </div>
+       ) : (
+@@ -385,13 +400,14 @@ export default function WeeklyPlans({ token, data }: WeeklyPlansProps) {
+           </DialogDescription>
+           {editing && (
+             <PlanLessonEditor
+-              key={`${editing.classId}:${editing.subjectId}:${entries.find((entry) => entry.classId === editing.classId && entry.subjectId === editing.subjectId)?.id ?? 'empty'}`}
++              key={`${editing.classId}:${editing.subjectId}:${editing.scheduleLessonId}:${planFor(entries, editing.classId, editing.subjectId, editing.scheduleLessonId)?.id ?? 'empty'}`}
+               token={token}
+               week={week}
+               data={data}
+               classId={editing.classId}
+               subjectId={editing.subjectId}
+-              entry={entries.find((entry) => entry.classId === editing.classId && entry.subjectId === editing.subjectId)}
++              scheduleLessonId={editing.scheduleLessonId}
++              entry={planFor(entries, editing.classId, editing.subjectId, editing.scheduleLessonId)}
+               onPlanChange={updatePlan}
+               onClose={() => setEditing(null)}
+             />

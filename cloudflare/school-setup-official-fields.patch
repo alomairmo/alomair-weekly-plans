@@ -1,0 +1,66 @@
+diff --git a/src/components/SchoolSetup.tsx b/src/components/SchoolSetup.tsx
+index e3094f6..9e4d247 100644
+--- a/src/components/SchoolSetup.tsx
++++ b/src/components/SchoolSetup.tsx
+@@ -47,6 +47,9 @@ type SchoolSetupProps = {
+ 
+ export default function SchoolSetup({ token, data, onSaved }: SchoolSetupProps) {
+   const [schoolName, setSchoolName] = useState(data.school.name)
++  const [educationAdministration, setEducationAdministration] = useState(data.school.educationAdministration ?? '')
++  const [principalName, setPrincipalName] = useState(data.school.principalName ?? '')
++  const [vicePrincipalName, setVicePrincipalName] = useState(data.school.vicePrincipalName ?? '')
+   const [classes, setClasses] = useState<SchoolClass[]>(data.classes)
+   const [subjects, setSubjects] = useState<SchoolSubject[]>(data.subjects)
+   const [teachers, setTeachers] = useState<SchoolTeacher[]>(data.teachers)
+@@ -109,6 +112,9 @@ export default function SchoolSetup({ token, data, onSaved }: SchoolSetupProps)
+ 
+   function syncDraft(next: SchoolBootstrap) {
+     setSchoolName(next.school.name)
++    setEducationAdministration(next.school.educationAdministration ?? '')
++    setPrincipalName(next.school.principalName ?? '')
++    setVicePrincipalName(next.school.vicePrincipalName ?? '')
+     setClasses(next.classes)
+     setSubjects(next.subjects)
+     setTeachers(next.teachers)
+@@ -389,6 +395,9 @@ export default function SchoolSetup({ token, data, onSaved }: SchoolSetupProps)
+     const trimmedName = schoolName.trim()
+     return {
+       ...(trimmedName.length >= 2 ? { schoolName: trimmedName } : {}),
++      educationAdministration: educationAdministration.trim(),
++      principalName: principalName.trim(),
++      vicePrincipalName: vicePrincipalName.trim(),
+       classes: classes.map((item, index) => ({
+         id: item.id,
+         name: item.name.trim(),
+@@ -490,6 +499,31 @@ export default function SchoolSetup({ token, data, onSaved }: SchoolSetupProps)
+           <span>{isPending ? 'جارٍ حفظ الإعداد في قاعدة البيانات…' : message}</span>
+         </div>
+ 
++        <section aria-labelledby="official-plan-data-title">
++          <div className="mb-4">
++            <h2 id="official-plan-data-title" className="text-base font-bold text-[#155b58]">بيانات الخطة الرسمية</h2>
++            <p className="mt-1 text-sm text-neutral-600">اكتب الاسم الأساسي للمدرسة؛ تُضاف المرحلة تلقائيًا في الخطة بحسب الفصل أو فصول المعلم.</p>
++          </div>
++          <div className="official-school-fields">
++            <label>
++              <span>إدارة التعليم</span>
++              <input type="text" value={educationAdministration} maxLength={160} onChange={(event) => setEducationAdministration(event.target.value)} disabled={isPending} placeholder="مثال: الرياض" />
++            </label>
++            <label>
++              <span>الاسم الأساسي للمدرسة</span>
++              <input type="text" value={schoolName} maxLength={160} onChange={(event) => setSchoolName(event.target.value)} disabled={isPending} placeholder="مثال: مدرسة العماير" />
++            </label>
++            <label>
++              <span>اسم مدير المدرسة</span>
++              <input type="text" value={principalName} maxLength={160} onChange={(event) => setPrincipalName(event.target.value)} disabled={isPending} />
++            </label>
++            <label>
++              <span>اسم وكيل المدرسة</span>
++              <input type="text" value={vicePrincipalName} maxLength={160} onChange={(event) => setVicePrincipalName(event.target.value)} disabled={isPending} />
++            </label>
++          </div>
++        </section>
++
+         <section aria-labelledby="setup-classes-title">
+           <div className="mb-4 flex items-center gap-3">
+             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#155b58] text-white">

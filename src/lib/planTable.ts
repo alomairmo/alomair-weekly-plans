@@ -1,4 +1,23 @@
+import type { WeeklyPlanEntry } from '@contracts/lessonPlans'
+
 export const MAX_PLAN_PERIODS = 7
+
+export function planFor(
+  entries: WeeklyPlanEntry[],
+  classId: string,
+  subjectId: string,
+  scheduleLessonId: string,
+) {
+  return entries.find((entry) =>
+    entry.classId === classId
+    && entry.subjectId === subjectId
+    && entry.scheduleLessonId === scheduleLessonId
+  ) ?? entries.find((entry) =>
+    entry.classId === classId
+    && entry.subjectId === subjectId
+    && entry.scheduleLessonId === null
+  )
+}
 
 /** Return only periods that contain a scheduled lesson on at least one day. */
 export function getVisiblePlanPeriods(slots: ReadonlyArray<{ period: number }>): number[] {

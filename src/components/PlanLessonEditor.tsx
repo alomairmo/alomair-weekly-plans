@@ -9,6 +9,7 @@ export type PlanLessonEditorProps = {
   data: SchoolBootstrap
   classId: string
   subjectId: string
+  scheduleLessonId: string
   entry: WeeklyPlanEntry | undefined
   onPlanChange: (entries: WeeklyPlanEntry[]) => void
   onClose: () => void
@@ -20,6 +21,7 @@ export default function PlanLessonEditor({
   data,
   classId,
   subjectId,
+  scheduleLessonId,
   entry,
   onPlanChange,
   onClose,
@@ -54,7 +56,7 @@ export default function PlanLessonEditor({
   const setLesson = trpc.lessonPlans.setPlanLesson.useMutation({
     onSuccess: (entries) => {
       updatePlan(entries)
-      const updated = entries.find((item) => item.classId === classId && item.subjectId === subjectId)
+      const updated = entries.find((item) => item.classId === classId && item.subjectId === subjectId && item.scheduleLessonId === scheduleLessonId)
       setTitle(updated?.title ?? '')
       const values = updated?.objectives ?? updated?.defaultObjectives ?? []
       setObjectives([values[0] ?? '', values[1] ?? '', values[2] ?? ''])
@@ -72,7 +74,7 @@ export default function PlanLessonEditor({
 
   const reset = () => {
     if (!entry) return
-    setLesson.mutate({ token, classId, subjectId, week, lessonId: entry.lessonId })
+    setLesson.mutate({ token, classId, subjectId, week, lessonId: entry.lessonId, scheduleLessonId })
   }
 
   const busy = setLesson.isPending || save.isPending
@@ -108,6 +110,7 @@ export default function PlanLessonEditor({
             subjectId,
             week,
             lessonId: event.target.value || null,
+            scheduleLessonId,
           })}
         >
           <option value="">بدون درس مرتبط</option>
@@ -161,6 +164,7 @@ export default function PlanLessonEditor({
             classId,
             subjectId,
             week,
+            scheduleLessonId,
             patch: {
               title,
               objectives: objectives.map((item) => item.trim()).filter(Boolean).slice(0, 3),

@@ -6,9 +6,10 @@ import type {
   WeeklyPlanEntry,
 } from '@contracts/lessonPlans'
 import { days, planWeeks } from '@/data/weeklyPlan'
-import { getVisiblePlanPeriods } from '@/lib/planTable'
-import PlatformBrand from './PlatformBrand'
+import { getVisiblePlanPeriods, planFor } from '@/lib/planTable'
+import { educationAdministrationLabel, officialSchoolName } from '@/lib/officialPlan'
 import '../plan-options.css'
+import '../official-plan.css'
 
 export type PrintablePlanProps = {
   data: SchoolBootstrap
@@ -18,11 +19,32 @@ export type PrintablePlanProps = {
   target: SchoolClass | SchoolTeacher
   interactive?: boolean
   showTeacherName?: boolean
-  onEdit?: (classId: string, subjectId: string) => void
+  onEdit?: (classId: string, subjectId: string, scheduleLessonId: string) => void
 }
 
-function planFor(entries: WeeklyPlanEntry[], classId: string, subjectId: string) {
-  return entries.find((entry) => entry.classId === classId && entry.subjectId === subjectId)
+type LessonBlock = {
+  key: string
+  title: string
+  objectives: string[]
+  homework: string
+}
+
+function lessonBlocks(entry: WeeklyPlanEntry): LessonBlock[] {
+  const hasManualContent = entry.customTitle !== null || entry.objectives !== null || entry.homework !== null
+  if (!hasManualContent && entry.lessons.length > 0) {
+    return entry.lessons.map((lesson) => ({
+      key: lesson.id,
+      title: lesson.title,
+      objectives: lesson.objectives,
+      homework: lesson.homework,
+    }))
+  }
+  return [{
+    key: entry.id,
+    title: entry.title || 'لم يحدد عنوان الدرس',
+    objectives: entry.objectives ?? entry.defaultObjectives,
+    homework: entry.homework ?? entry.defaultHomework,
+  }]
 }
 
 const PrintablePlan = forwardRef<HTMLElement, PrintablePlanProps>(function PrintablePlan(
@@ -32,6 +54,13 @@ const PrintablePlan = forwardRef<HTMLElement, PrintablePlanProps>(function Print
   const weekInfo = planWeeks.find((item) => item.number === week)
   const targetClass = view === 'class' ? target as SchoolClass : null
   const targetTeacher = view === 'teacher' ? target as SchoolTeacher : null
+  const targetClasses = targetClass
+    ? [targetClass]
+    : data.classes.filter((schoolClass) => data.assignments.some((assignment) =>
+      assignment.teacherId === targetTeacher?.id && assignment.classId === schoolClass.id
+    ))
+  const schoolName = officialSchoolName(data.school.name, targetClasses.map((schoolClass) => schoolClass.stage))
+  const educationAdministration = educationAdministrationLabel(data.school.educationAdministration)
   const slots = data.lessons.filter((lesson) =>
     targetClass
       ? lesson.classId === targetClass.id
@@ -45,16 +74,23 @@ const PrintablePlan = forwardRef<HTMLElement, PrintablePlanProps>(function Print
 
   return (
     <section className="plan-sheet" ref={ref} dir="rtl" aria-label={`خطة ${target.name} للأسبوع ${week}`}>
-      <header className="plan-sheet-header">
-        <div>
-          <span className="plan-sheet-kicker">خطة تعلم أسبوعية</span>
-          <h2>{data.school.name}</h2>
+      <header className="plan-sheet-header official-header">
+        <div className="official-ministry-copy">
+          <strong>وزارة التعليم</strong>
+          {educationAdministration && <span>{educationAdministration}</span>}
+          <h2>{schoolName}</h2>
         </div>
         <div className="plan-sheet-meta">
           <strong>{view === 'class' ? `الفصل: ${target.name}` : `المعلم: ${target.name}`}</strong>
           <span>الأسبوع {week} · {weekInfo?.dates ?? ''}</span>
         </div>
-        <div className="plan-sheet-platform"><PlatformBrand linked={false} compact /></div>
+        <img
+          className="official-ministry-logo"
+          src={`${import.meta.env.BASE_URL}ministry-of-education.svg`}
+          alt="شعار وزارة التعليم"
+          width="831"
+          height="637"
+        />
       </header>
       <div className="plan-grid-wrap">
         <table className="plan-grid">
@@ -74,9 +110,8 @@ const PrintablePlan = forwardRef<HTMLElement, PrintablePlanProps>(function Print
                   const subject = data.subjects.find((item) => item.id === slot.subjectId)
                   const className = data.classes.find((item) => item.id === slot.classId)?.name ?? ''
                   const teacher = data.teachers.find((item) => item.id === slot.teacherId)?.name ?? ''
-                  const entry = planFor(entries, slot.classId, slot.subjectId)
-                  const objectives = entry?.objectives ?? entry?.defaultObjectives ?? []
-                  const homework = entry?.homework ?? entry?.defaultHomework ?? ''
+                  const entry = planFor(entries, slot.classId, slot.subjectId, slot.id)
+                  const blocks = entry ? lessonBlocks(entry) : []
                   const content = (
                     <>
                       <span className="slot-topline">
@@ -86,17 +121,22 @@ const PrintablePlan = forwardRef<HTMLElement, PrintablePlanProps>(function Print
                           : <small>{className}</small>}
                       </span>
                       {entry ? (
-                        <span className="slot-lesson">
-                          <b>{entry.title || 'لم يحدد عنوان الدرس'}</b>
-                          {objectives.length > 0 && (
-                            <span className="slot-objectives">
-                              {objectives.slice(0, 3).map((objective, index) => (
-                                <span key={index}>• {objective}</span>
-                              ))}
+                        <>
+                          {blocks.map((block) => (
+                            <span className="slot-lesson" key={block.key}>
+                              {blocks.length > 1 && <span className="slot-lesson-count">درس {blocks.findIndex((item) => item.key === block.key) + 1}</span>}
+                              <b>{block.title}</b>
+                              {block.objectives.length > 0 && (
+                                <span className="slot-objectives">
+                                  {block.objectives.slice(0, 3).map((objective, index) => (
+                                    <span key={index}>• {objective}</span>
+                                  ))}
+                                </span>
+                              )}
+                              {block.homework && <span className="slot-homework"><b>الواجب:</b> {block.homework}</span>}
                             </span>
-                          )}
-                          {homework && <span className="slot-homework"><b>الواجب:</b> {homework}</span>}
-                        </span>
+                          ))}
+                        </>
                       ) : (
                         <span className="slot-undistributed">لم تُوزّع الخطة</span>
                       )}
@@ -105,7 +145,7 @@ const PrintablePlan = forwardRef<HTMLElement, PrintablePlanProps>(function Print
                   return (
                     <td key={day} className={entry ? 'filled-slot' : ''}>
                       {interactive ? (
-                        <button type="button" className="slot-button" onClick={() => onEdit?.(slot.classId, slot.subjectId)}>
+                        <button type="button" className="slot-button" onClick={() => onEdit?.(slot.classId, slot.subjectId, slot.id)}>
                           {content}
                         </button>
                       ) : content}
@@ -117,9 +157,12 @@ const PrintablePlan = forwardRef<HTMLElement, PrintablePlanProps>(function Print
           </tbody>
         </table>
       </div>
-      <footer className="plan-sheet-footer">
-        <span>تُعدّ الأهداف والواجبات وفق الخطة المعتمدة، ويمكن تحريرها بحسب مستوى الطلاب.</span>
-        <span>الخطط الأسبوعية الذكية - نمذجة التعلم · namthaja.app</span>
+      <footer className="plan-sheet-footer official-footer">
+        <span>المدير: {data.school.principalName ?? ''}</span>
+        <a href="https://www.namthaja.app" target="_blank" rel="noreferrer">
+          الخطط الأسبوعية الذكية - نمذجة التعلم - www.namthaja.app
+        </a>
+        <span>الوكيل: {data.school.vicePrincipalName ?? ''}</span>
       </footer>
     </section>
   )

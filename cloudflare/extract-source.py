@@ -5,6 +5,7 @@ import hashlib
 import io
 import lzma
 from pathlib import Path
+import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,7 +21,12 @@ OVERLAY_PATHS = (
     "api/queries/supabase.ts",
     "cloudflare/build-worker.mjs",
     "cloudflare/wrangler.jsonc",
+    "contracts/lessonDistribution.ts",
     "contracts/lessonPlans.ts",
+    "db/supabase/010_official_school_plan_fields.sql",
+    "db/supabase/011_curriculum_source_week.sql",
+    "db/supabase/012_distribute_lessons_across_slots.sql",
+    "public/ministry-of-education.svg",
     "src/App.css",
     "src/App.tsx",
     "src/components/PlanLessonEditor.tsx",
@@ -31,9 +37,11 @@ OVERLAY_PATHS = (
     "src/components/WeeklyPlans.tsx",
     "src/data/curriculumCatalog.json",
     "src/lib/classCurriculum.ts",
+    "src/lib/officialPlan.ts",
     "src/lib/planTable.ts",
     "src/lib/schoolPlanExport.ts",
     "src/lib/schoolSharing.ts",
+    "src/official-plan.css",
     "src/plan-options.css",
     "vite.config.ts",
 )
@@ -63,3 +71,28 @@ for prefix, expected_hash in ARCHIVES.items():
 for relative, content in overlays.items():
     (ROOT / relative).write_bytes(content)
     print(f"Restored deployment overlay: {relative}")
+
+# Keep the large legacy components reviewable as small, exact deployment patches.
+# A complete local checkout already contains the patched files, so this is idempotent.
+SOURCE_PATCHES = (
+    (
+        "src/components/SchoolSetup.tsx",
+        "const [educationAdministration, setEducationAdministration]",
+        "cloudflare/school-setup-official-fields.patch",
+    ),
+    (
+        "src/components/WeeklyPlans.tsx",
+        "const [sourceWeek, setSourceWeek] = useState(week)",
+        "cloudflare/weekly-plans-slot-distribution.patch",
+    ),
+)
+for relative, applied_marker, patch_path in SOURCE_PATCHES:
+    if applied_marker in (ROOT / relative).read_text(encoding="utf-8"):
+        continue
+    subprocess.run(
+        ["git", "apply", "--check", str(ROOT / patch_path)],
+        cwd=ROOT,
+        check=True,
+    )
+    subprocess.run(["git", "apply", str(ROOT / patch_path)], cwd=ROOT, check=True)
+    print(f"Applied deployment source patch: {patch_path}")
